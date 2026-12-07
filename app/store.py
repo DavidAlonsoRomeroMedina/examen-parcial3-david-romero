@@ -5,6 +5,7 @@ from datetime import date
 from decimal import Decimal
 from threading import RLock
 
+from .errors import ValidationError
 from .models import Account, Session, Transaction, TransactionType
 
 
@@ -121,6 +122,8 @@ class Store:
             self.accounts = _seed_accounts()
             self.transactions = _seed_transactions()
             self._next_transaction = 100
+            # Índice de idempotencia: (empresa, llave) -> id de la transacción.
+            self._idempotency: dict[tuple[str, str], str] = {}
 
     def get_session(self, token: str) -> Session | None:
         return SESSIONS.get(token)
@@ -156,15 +159,29 @@ class Store:
     ) -> Transaction:
         with self._lock:
             # TODO EXAMEN 3 — IDEMPOTENCIA
-            # Este método ignora la llave y siempre inserta otra transacción.
-            # Debe:
-            #   1. devolver la transacción existente si llave y datos coinciden;
-            #   2. rechazar la llave si ya se usó con datos diferentes;
-            #   3. comprobar y crear dentro de esta misma sección crítica.
-            # Los datos que identifican la operación son cuenta, fecha, tipo e
-            # importe normalizado. Lanza ValidationError importada desde
-            # app.errors: un ValueError no llega al cliente. El mensaje debe
-            # contener la frase "otros datos".
+            # Decisión: la llave es única POR EMPRESA. La empresa se obtiene
+            # de la cuenta (que services.py ya validó contra la sesión), así
+            # dos empresas distintas pueden usar la misma llave sin chocar.
+            # Comprobar e insertar ocurre dentro de este mismo bloque con lock.
+            account = next(a for a in self.accounts if a.id == account_id)
+            index_key = (account.company_id, idempotency_key)
+            fingerprint = (account_id, transaction_date, transaction_type, amount)
+
+            existing_id = self._idempotency.get(index_key)
+            if existing_id is not None:
+                existing = next(t for t in self.transactions if t.id == existing_id)
+                existing_fingerprint = (
+                    existing.account_id,
+                    existing.transaction_date,
+                    existing.transaction_type,
+                    existing.amount,  # Decimal: 25.0 == 25.00
+                )
+                if existing_fingerprint != fingerprint:
+                    raise ValidationError(
+                        "La llave de idempotencia ya fue utilizada con otros datos"
+                    )
+                return replace(existing)
+
             transaction = Transaction(
                 id=f"tx-{self._next_transaction}",
                 account_id=account_id,
@@ -175,6 +192,7 @@ class Store:
             )
             self._next_transaction += 1
             self.transactions.append(transaction)
+            self._idempotency[index_key] = transaction.id
             return replace(transaction)
 
 
