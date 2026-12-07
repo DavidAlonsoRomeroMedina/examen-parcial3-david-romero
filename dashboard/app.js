@@ -118,8 +118,17 @@ async function loadAccounts() {
   }
 }
 
+// TODO EXAMEN 4 — RESPUESTAS FUERA DE ORDEN
+// Estrategia: número de secuencia. Cada consulta recibe un número creciente;
+// solo la consulta con el número más reciente puede pintar el dashboard,
+// mostrar errores o limpiarlo. Las respuestas viejas se descartan al llegar.
+let latestSeriesRequest = 0;
+
 async function loadSeries() {
   if (!elements.account.value) return;
+  const requestId = ++latestSeriesRequest;
+  const isStale = () => requestId !== latestSeriesRequest;
+
   const requestedAccount = elements.account.value;
   const requestedFrom = elements.fromDate.value;
   const requestedTo = elements.toDate.value;
@@ -134,13 +143,15 @@ async function loadSeries() {
       delayMs,
     });
 
-    // TODO EXAMEN 4 — RESPUESTAS FUERA DE ORDEN
-    // Si una petición lenta termina después que otra más reciente, este código
-    // pinta datos obsoletos. Implementa una estrategia y explica en README.md
-    // por qué elegiste AbortController, un número de secuencia u otra opción.
+    if (isStale()) {
+      console.info(`Respuesta #${requestId} descartada (obsoleta).`);
+      return;
+    }
     renderSeries(data.accountFinancialSeries);
     setStatus(`Actualizado: ${data.accountFinancialSeries.accountName}.`);
   } catch (error) {
+    // Un error de una consulta vieja tampoco debe borrar la respuesta nueva.
+    if (isStale()) return;
     setStatus(error.message, true);
     clearDashboard();
   }
