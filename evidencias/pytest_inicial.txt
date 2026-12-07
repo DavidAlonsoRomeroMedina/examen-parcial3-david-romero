@@ -1,0 +1,16 @@
+  /tmp/claude-1000/s/468708731857/scratchpad/venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_visible.py::test_foreign_account_is_not_visible - Assertion...
+FAILED tests/test_visible.py::test_inactive_account_is_not_available - Assert...
+FAILED tests/test_visible.py::test_series_preserves_financial_invariants - As...
+FAILED tests/test_visible.py::test_partial_period_uses_prior_active_transactions
+FAILED tests/test_visible.py::test_cash_account_can_close_negative - Assertio...
+FAILED tests/test_visible.py::test_savings_account_returns_zero_days - assert...
+FAILED tests/test_visible.py::test_repeating_the_same_key_returns_the_same_transaction
+FAILED tests/test_visible.py::test_reusing_a_key_with_different_data_is_rejected
+SKIPPED [1] tests/test_student.py:10: TODO EXAMEN 5: agrega una prueba financiera
+SKIPPED [1] tests/test_student.py:16: TODO EXAMEN 5: agrega una prueba de seguridad
+SKIPPED [1] tests/test_student.py:22: TODO EXAMEN 5: agrega una prueba de idempotencia
+8 failed, 4 passed, 3 skipped, 1 warning in 0.20s
